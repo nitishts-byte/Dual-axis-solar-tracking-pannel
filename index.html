@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dual-Axis Solar Tracker — Virtual Hardware & Circuit Lab</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='6' fill='%23fbbf24'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Header & Toolbar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" title="Solar Tracker Lab">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="4" fill="#fbbf24" stroke="#f59e0b"/>
+            <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41" stroke="#fbbf24"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">Dual-Axis Solar Tracker</h1>
+          <span class="brand-subtitle">Virtual Hardware &amp; Circuit Lab</span>
+        </div>
+      </div>
+
+      <!-- Mode Switcher -->
+      <div class="toolbar-group" role="group" aria-label="Interaction Mode">
+        <button id="mode-interact" class="tool-btn active" data-mode="interact" title="Interact with sensors, flashlight, and switches">
+          <span class="btn-dot"></span> Interact
+        </button>
+        <button id="mode-wire" class="tool-btn" data-mode="wire" title="Click pins to draw or inspect jumper wires">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M4 18C4 10 20 14 20 6"/>
+            <circle cx="4" cy="18" r="2.2" fill="currentColor"/>
+            <circle cx="20" cy="6" r="2.2" fill="currentColor"/>
+          </svg>
+          Wire Mode
+        </button>
+        <button id="mode-probe" class="tool-btn" data-mode="probe" title="Use Digital Multimeter probes on any node">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="5" y="2" width="14" height="20" rx="2"/>
+            <rect x="8" y="5" width="8" height="5" fill="currentColor" opacity="0.25"/>
+            <circle cx="12" cy="15" r="3"/>
+          </svg>
+          Multimeter
+        </button>
+      </div>
+
+      <!-- Wire Color Palette (visible/enabled when wiring) -->
+      <div id="wire-palette" class="toolbar-group wire-palette" title="Active jumper wire color">
+        <span class="palette-label">Wire:</span>
+        <button class="swatch active" data-color="#ef4444" style="--c:#ef4444" title="Red (+V)"></button>
+        <button class="swatch" data-color="#1e293b" style="--c:#1e293b" title="Black (GND)"></button>
+        <button class="swatch" data-color="#f59e0b" style="--c:#f59e0b" title="Amber/Orange (PWM/Sig)"></button>
+        <button class="swatch" data-color="#22c55e" style="--c:#22c55e" title="Green (Sensor)"></button>
+        <button class="swatch" data-color="#3b82f6" style="--c:#3b82f6" title="Blue (I2C SDA)"></button>
+        <button class="swatch" data-color="#a855f7" style="--c:#a855f7" title="Purple (I2C SCL)"></button>
+        <button class="swatch" data-color="#eab308" style="--c:#eab308" title="Yellow"></button>
+      </div>
+
+      <!-- Simulation Controls -->
+      <div class="toolbar-group">
+        <button id="btn-sim-toggle" class="tool-btn sim-running" title="Pause / Resume simulation">
+          <span id="sim-status-icon">⏸</span>
+          <span id="sim-status-text">Running</span>
+        </button>
+        <button id="btn-flashlight" class="tool-btn active" title="Toggle virtual flashlight / sun spotlight">
+          ☀ Flashlight
+        </button>
+        <button id="btn-auto-sun" class="tool-btn" title="Automatically sweep virtual sun across sky">
+          ↻ Auto Sun
+        </button>
+        <button id="btn-reset-wires" class="tool-btn" title="Restore default Dual-Axis Solar Tracker wiring">
+          ↺ Reset Wiring
+        </button>
+      </div>
+
+      <!-- Live Quick Telemetry -->
+      <div class="telemetry-strip">
+        <div class="tele-pill" title="System 5V Rail">
+          <span class="tele-k">5V RAIL</span>
+          <span id="hud-rail" class="tele-v">5.00V</span>
+        </div>
+        <div class="tele-pill" title="Solar Power Measured by INA219">
+          <span class="tele-k">SOLAR</span>
+          <span id="hud-solar" class="tele-v">0.00W</span>
+        </div>
+        <div class="tele-pill" title="18650 Battery State of Charge">
+          <span class="tele-k">BATT</span>
+          <span id="hud-batt" class="tele-v">78%</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Workspace Split -->
+    <main class="workspace">
+      <!-- Left/Center Interactive Workbench -->
+      <section class="workbench-pane" id="workbench-pane">
+        <!-- Floating Mode Hint Banner -->
+        <div id="mode-banner" class="mode-banner">
+          Drag the <strong>☀ Flashlight</strong> across the tracker or click any <strong>LDR</strong> to adjust lux. Click the <strong>SPDT Switch</strong> to toggle system power.
+        </div>
+
+        <!-- Zoom Controls -->
+        <div class="zoom-controls">
+          <button id="btn-zoom-in" title="Zoom In">+</button>
+          <button id="btn-zoom-reset" title="Fit Workbench">Fit</button>
+          <button id="btn-zoom-out" title="Zoom Out">−</button>
+        </div>
+
+        <!-- Main SVG Hardware Canvas -->
+        <svg id="workbench-svg" viewBox="0 0 1440 840" preserveAspectRatio="xMidYMid meet">
+          <defs>
+            <pattern id="grid-small" width="20" height="20" patternUnits="userSpaceOnUse">
+              <circle cx="1" cy="1" r="0.9" fill="#263244" />
+            </pattern>
+            <pattern id="grid-major" width="100" height="100" patternUnits="userSpaceOnUse">
+              <rect width="100" height="100" fill="url(#grid-small)" />
+              <path d="M 100 0 L 0 0 0 100" fill="none" stroke="#1b2433" stroke-width="1" />
+            </pattern>
+            <filter id="pcb-shadow" x="-10%" y="-10%" width="125%" height="125%">
+              <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#000000" flood-opacity="0.55" />
+            </filter>
+            <filter id="wire-shadow" x="-15%" y="-15%" width="130%" height="130%">
+              <feDropShadow dx="0" dy="3" stdDeviation="2.5" flood-color="#000000" flood-opacity="0.65" />
+            </filter>
+            <filter id="glow-led" x="-60%" y="-60%" width="220%" height="220%">
+              <feGaussianBlur stdDeviation="3.5" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+            <radialGradient id="flashlight-beam" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#fde047" stop-opacity="0.48" />
+              <stop offset="35%" stop-color="#facc15" stop-opacity="0.22" />
+              <stop offset="75%" stop-color="#f59e0b" stop-opacity="0.06" />
+              <stop offset="100%" stop-color="#f59e0b" stop-opacity="0" />
+            </radialGradient>
+            <linearGradient id="solar-cell-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#172554" />
+              <stop offset="50%" stop-color="#1e3a8a" />
+              <stop offset="100%" stop-color="#0f172a" />
+            </linearGradient>
+            <linearGradient id="metal-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#e2e8f0" />
+              <stop offset="50%" stop-color="#94a3b8" />
+              <stop offset="100%" stop-color="#cbd5e1" />
+            </linearGradient>
+            <linearGradient id="batt-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#0ea5e9" />
+              <stop offset="35%" stop-color="#0284c7" />
+              <stop offset="85%" stop-color="#0369a1" />
+              <stop offset="100%" stop-color="#0c4a6e" />
+            </linearGradient>
+          </defs>
+
+          <!-- Background Grid -->
+          <g id="viewport-group">
+            <rect x="-600" y="-400" width="2800" height="1800" fill="url(#grid-major)" />
+
+            <!-- Section Zone Labels -->
+            <g class="zone-labels" pointer-events="none">
+              <text x="45" y="28">PAN-TILT RIG &amp; 6V SOLAR ARRAY</text>
+              <text x="470" y="28">POWER MANAGEMENT &amp; SENSING CHAIN</text>
+              <text x="55" y="438">ARDUINO UNO R3 (ATmega328P)</text>
+              <text x="475" y="368">BREADBOARD &amp; 4× LDR VOLTAGE DIVIDERS (10kΩ)</text>
+              <text x="1128" y="394">0.96" I2C OLED</text>
+            </g>
+
+            <!-- Components Layer -->
+            <g id="components-layer"></g>
+
+            <!-- Wires Layer -->
+            <g id="wires-layer"></g>
+
+            <!-- Pins Hit Layer (rendered on top so pins remain clickable even with wires attached) -->
+            <g id="pins-layer"></g>
+
+            <!-- Draft Wire Preview -->
+            <g id="draft-wire-layer" pointer-events="none"></g>
+
+            <!-- Virtual Flashlight / Sun Beam Overlay -->
+            <g id="flashlight-layer"></g>
+
+            <!-- Multimeter Probes Overlay -->
+            <g id="probes-layer"></g>
+          </g>
+        </svg>
+
+        <!-- Pin / Wire Hover Tooltip -->
+        <div id="hover-tooltip" class="hover-tooltip hidden"></div>
+
+        <!-- LDR Lux Control Popover -->
+        <div id="ldr-popover" class="popover hidden">
+          <div class="popover-head">
+            <span id="ldr-pop-title">LDR Top-Left (A0)</span>
+            <button id="ldr-pop-close" class="icon-close" aria-label="Close">×</button>
+          </div>
+          <div class="popover-body">
+            <div class="slider-row">
+              <label for="ldr-lux-slider">Light Level (Lux)</label>
+              <span id="ldr-lux-readout" class="mono-badge">1,200 lx</span>
+            </div>
+            <input id="ldr-lux-slider" type="range" min="10" max="50000" step="10" value="1200" />
+            <div class="preset-row">
+              <button class="mini-btn" data-lux="25">Dark (25)</button>
+              <button class="mini-btn" data-lux="500">Indoor (500)</button>
+              <button class="mini-btn" data-lux="5000">Bright (5k)</button>
+              <button class="mini-btn" data-lux="35000">Sun (35k)</button>
+            </div>
+            <div class="ldr-stats">
+              <div><span>Resistance:</span> <strong id="ldr-res-val">3.2 kΩ</strong></div>
+              <div><span>Node Voltage:</span> <strong id="ldr-volt-val">3.79 V</strong></div>
+              <div><span>ADC (0–1023):</span> <strong id="ldr-adc-val">775</strong></div>
+            </div>
+            <label class="checkbox-row">
+              <input id="ldr-lock-override" type="checkbox" />
+              <span>Pin manual lux (ignore flashlight)</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Digital Multimeter Floating Widget -->
+        <div id="dmm-widget" class="dmm-widget hidden">
+          <div class="dmm-header">
+            <span>DIGITAL MULTIMETER</span>
+            <button id="dmm-close" class="icon-close" title="Exit Multimeter Mode">×</button>
+          </div>
+          <div class="dmm-screen">
+            <div class="dmm-sub" id="dmm-mode-label">DC VOLTAGE (V)</div>
+            <div class="dmm-value" id="dmm-readout">0.00 V</div>
+            <div class="dmm-nodes" id="dmm-nodes-info">Red: — | Black: GND</div>
+          </div>
+          <div class="dmm-buttons">
+            <button class="dmm-mode active" data-dmm="V">V DC</button>
+            <button class="dmm-mode" data-dmm="I">mA</button>
+            <button class="dmm-mode" data-dmm="R">Ω</button>
+            <button class="dmm-mode" data-dmm="C">CONT</button>
+          </div>
+          <div class="dmm-probe-select">
+            <button id="probe-select-red" class="probe-btn red active">● Place Red (+)</button>
+            <button id="probe-select-black" class="probe-btn black">● Place Black (COM)</button>
+          </div>
+          <div class="dmm-hint">Click any pin or breadboard hole to attach the selected probe.</div>
+        </div>
+
+        <!-- Flashlight Intensity Mini-Control -->
+        <div id="flashlight-hud" class="flashlight-hud">
+          <span>☀ Beam Lux:</span>
+          <input id="flashlight-power" type="range" min="1000" max="50000" step="500" value="28000" />
+          <span id="flashlight-power-val">28k lx</span>
+        </div>
+      </section>
+
+      <!-- Right Panel: Code, Serial Monitor, OLED & Circuit Diagnostics -->
+      <aside class="right-pane" id="right-pane">
+        <div class="panel-tabs">
+          <button class="tab-btn active" data-tab="code">Arduino Code</button>
+          <button class="tab-btn" data-tab="serial">Serial Monitor</button>
+          <button class="tab-btn" data-tab="inspector">Circuit &amp; Nets</button>
+        </div>
+
+        <!-- Tab 1: Arduino C++ Sketch -->
+        <div id="tab-code" class="tab-content active">
+          <div class="code-toolbar">
+            <span class="file-chip">SolarTracker_DualAxis.ino</span>
+            <div class="code-actions">
+              <button id="btn-upload-sketch" class="accent-btn" title="Apply parameters and restart Arduino Uno">▶ Upload &amp; Run</button>
+            </div>
+          </div>
+          <div class="tuning-bar">
+            <label title="Deadband ADC difference before servos move">
+              Deadband:
+              <input id="cfg-tolerance" type="number" min="5" max="150" value="25" />
+            </label>
+            <label title="Degrees per step">
+              Step°:
+              <input id="cfg-step" type="number" min="1" max="15" value="2" />
+            </label>
+            <label title="Servo loop interval (ms)">
+              Delay(ms):
+              <input id="cfg-delay" type="number" min="20" max="500" value="60" />
+            </label>
+          </div>
+          <div class="code-viewer-wrap">
+            <pre id="arduino-code-view" class="code-view"><code></code></pre>
+          </div>
+        </div>
+
+        <!-- Tab 2: Serial Monitor + OLED Mirror -->
+        <div id="tab-serial" class="tab-content">
+          <div class="serial-oled-strip">
+            <div class="oled-mirror-box">
+              <div class="oled-mirror-label">0.96" OLED LIVE PIXELS (128×64)</div>
+              <canvas id="oled-mirror-canvas" width="128" height="64"></canvas>
+            </div>
+            <div class="live-metrics-mini">
+              <div><span>PAN (D9):</span> <strong id="mini-pan">90°</strong></div>
+              <div><span>TILT (D10):</span> <strong id="mini-tilt">90°</strong></div>
+              <div><span>INA219 V:</span> <strong id="mini-v">0.00 V</strong></div>
+              <div><span>INA219 I:</span> <strong id="mini-i">0.0 mA</strong></div>
+              <div><span>POWER:</span> <strong id="mini-p">0.0 mW</strong></div>
+            </div>
+          </div>
+
+          <div class="serial-toolbar">
+            <span class="baud-tag">115200 baud</span>
+            <label class="serial-check"><input id="serial-autoscroll" type="checkbox" checked /> Autoscroll</label>
+            <button id="btn-serial-clear" class="mini-btn">Clear</button>
+          </div>
+
+          <div id="serial-output" class="serial-output" role="log" aria-live="polite"></div>
+
+          <form id="serial-form" class="serial-input-row">
+            <input id="serial-input" type="text" placeholder="Command: STATUS | HOME | PARK | HELP" autocomplete="off" />
+            <button type="submit" class="accent-btn">Send</button>
+          </form>
+        </div>
+
+        <!-- Tab 3: Circuit Inspector & Diagnostics -->
+        <div id="tab-inspector" class="tab-content">
+          <div class="inspector-section">
+            <h3>Wiring &amp; Hardware Diagnostics</h3>
+            <div id="diag-list" class="diag-list"></div>
+          </div>
+          <div class="inspector-section">
+            <h3>Active Electrical Nodes</h3>
+            <div id="nets-list" class="nets-list"></div>
+          </div>
+          <div class="inspector-section">
+            <h3>Selected Wire</h3>
+            <div id="selected-wire-box" class="selected-wire-box">
+              Click any wire on the workbench in <strong>Wire Mode</strong> or <strong>Interact</strong> to inspect or remove it.
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script defer src="src/state.js"></script>
+  <script defer src="src/components_catalog.js"></script>
+  <script defer src="src/default_wiring.js"></script>
+  <script defer src="src/circuit_solver.js"></script>
+  <script defer src="src/pantilt_3d.js"></script>
+  <script defer src="src/oled_renderer.js"></script>
+  <script defer src="src/mcu_firmware.js"></script>
+  <script defer src="src/sketch_code.js"></script>
+  <script defer src="src/wiring_ui.js"></script>
+  <script defer src="src/main.js"></script>
+</body>
+</html>
