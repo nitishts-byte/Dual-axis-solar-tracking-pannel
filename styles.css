@@ -230,27 +230,39 @@ html, body {
   border-right: 1px solid var(--border);
 }
 
-#workbench-svg {
+.workbench-3d-container {
   width: 100%;
   height: 100%;
   display: block;
-  cursor: grab;
 }
 
-#workbench-svg.wiring-cursor {
-  cursor: crosshair;
+.workbench-3d-container canvas {
+  display: block;
+  outline: none;
 }
 
-#workbench-svg.panning {
-  cursor: grabbing;
-}
-
-.zone-labels text {
+.rig-hud-pill {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(17, 24, 39, 0.9);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--border-bright);
+  border-radius: 8px;
+  padding: 6px 11px;
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 700;
-  letter-spacing: 0.09em;
-  fill: #475569;
+  color: #38bdf8;
+  pointer-events: none;
+  z-index: 15;
+}
+
+.rig-sep {
+  color: var(--text-muted);
 }
 
 .mode-banner {
@@ -304,7 +316,7 @@ html, body {
 .flashlight-hud {
   position: absolute;
   bottom: 14px;
-  left: 155px;
+  right: 14px;
   display: flex;
   align-items: center;
   gap: 8px;

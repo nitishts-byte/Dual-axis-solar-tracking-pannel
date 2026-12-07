@@ -99,95 +99,29 @@
       <section class="workbench-pane" id="workbench-pane">
         <!-- Floating Mode Hint Banner -->
         <div id="mode-banner" class="mode-banner">
-          Drag the <strong>☀ Flashlight</strong> across the tracker or click any <strong>LDR</strong> to adjust lux. Click the <strong>SPDT Switch</strong> to toggle system power.
+          <strong>3D Interact:</strong> Orbit with mouse drag, scroll to zoom. Drag the <strong>☀ 3D Sun</strong>, click any <strong>LDR</strong> to adjust lux, or click the <strong>SPDT Switch</strong>.
         </div>
 
-        <!-- Zoom Controls -->
+        <!-- 3D Camera Presets -->
         <div class="zoom-controls">
-          <button id="btn-zoom-in" title="Zoom In">+</button>
-          <button id="btn-zoom-reset" title="Fit Workbench">Fit</button>
-          <button id="btn-zoom-out" title="Zoom Out">−</button>
+          <button data-cam="iso" title="3D Isometric Workbench View">3D Iso</button>
+          <button data-cam="top" title="Top-Down Circuit View">Top</button>
+          <button data-cam="tracker" title="Pan-Tilt Solar Tracker Close-Up">Tracker</button>
+          <button data-cam="breadboard" title="Breadboard &amp; LDRs Close-Up">Breadboard</button>
         </div>
 
-        <!-- Main SVG Hardware Canvas -->
-        <svg id="workbench-svg" viewBox="0 0 1440 840" preserveAspectRatio="xMidYMid meet">
-          <defs>
-            <pattern id="grid-small" width="20" height="20" patternUnits="userSpaceOnUse">
-              <circle cx="1" cy="1" r="0.9" fill="#263244" />
-            </pattern>
-            <pattern id="grid-major" width="100" height="100" patternUnits="userSpaceOnUse">
-              <rect width="100" height="100" fill="url(#grid-small)" />
-              <path d="M 100 0 L 0 0 0 100" fill="none" stroke="#1b2433" stroke-width="1" />
-            </pattern>
-            <filter id="pcb-shadow" x="-10%" y="-10%" width="125%" height="125%">
-              <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#000000" flood-opacity="0.55" />
-            </filter>
-            <filter id="wire-shadow" x="-15%" y="-15%" width="130%" height="130%">
-              <feDropShadow dx="0" dy="3" stdDeviation="2.5" flood-color="#000000" flood-opacity="0.65" />
-            </filter>
-            <filter id="glow-led" x="-60%" y="-60%" width="220%" height="220%">
-              <feGaussianBlur stdDeviation="3.5" result="blur" />
-              <feMerge>
-                <feMergeNode in="blur" />
-                <feMergeNode in="SourceGraphic" />
-              </feMerge>
-            </filter>
-            <radialGradient id="flashlight-beam" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stop-color="#fde047" stop-opacity="0.48" />
-              <stop offset="35%" stop-color="#facc15" stop-opacity="0.22" />
-              <stop offset="75%" stop-color="#f59e0b" stop-opacity="0.06" />
-              <stop offset="100%" stop-color="#f59e0b" stop-opacity="0" />
-            </radialGradient>
-            <linearGradient id="solar-cell-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#172554" />
-              <stop offset="50%" stop-color="#1e3a8a" />
-              <stop offset="100%" stop-color="#0f172a" />
-            </linearGradient>
-            <linearGradient id="metal-grad" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stop-color="#e2e8f0" />
-              <stop offset="50%" stop-color="#94a3b8" />
-              <stop offset="100%" stop-color="#cbd5e1" />
-            </linearGradient>
-            <linearGradient id="batt-grad" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stop-color="#0ea5e9" />
-              <stop offset="35%" stop-color="#0284c7" />
-              <stop offset="85%" stop-color="#0369a1" />
-              <stop offset="100%" stop-color="#0c4a6e" />
-            </linearGradient>
-          </defs>
+        <!-- Live 3D Rig Telemetry Pill -->
+        <div class="rig-hud-pill">
+          <span id="rig-angle-readout">PAN: 90° • TILT: 72°</span>
+          <span class="rig-sep">|</span>
+          <span id="rig-solar-readout" style="color:#fde047;">5.42V • 152mA</span>
+        </div>
 
-          <!-- Background Grid -->
-          <g id="viewport-group">
-            <rect x="-600" y="-400" width="2800" height="1800" fill="url(#grid-major)" />
+        <!-- Full 3D WebGL Hardware & Circuit Workbench -->
+        <div id="workbench-3d-container" class="workbench-3d-container"></div>
 
-            <!-- Section Zone Labels -->
-            <g class="zone-labels" pointer-events="none">
-              <text x="45" y="28">PAN-TILT RIG &amp; 6V SOLAR ARRAY</text>
-              <text x="470" y="28">POWER MANAGEMENT &amp; SENSING CHAIN</text>
-              <text x="55" y="438">ARDUINO UNO R3 (ATmega328P)</text>
-              <text x="475" y="368">BREADBOARD &amp; 4× LDR VOLTAGE DIVIDERS (10kΩ)</text>
-              <text x="1128" y="394">0.96" I2C OLED</text>
-            </g>
-
-            <!-- Components Layer -->
-            <g id="components-layer"></g>
-
-            <!-- Wires Layer -->
-            <g id="wires-layer"></g>
-
-            <!-- Pins Hit Layer (rendered on top so pins remain clickable even with wires attached) -->
-            <g id="pins-layer"></g>
-
-            <!-- Draft Wire Preview -->
-            <g id="draft-wire-layer" pointer-events="none"></g>
-
-            <!-- Virtual Flashlight / Sun Beam Overlay -->
-            <g id="flashlight-layer"></g>
-
-            <!-- Multimeter Probes Overlay -->
-            <g id="probes-layer"></g>
-          </g>
-        </svg>
+        <!-- Offscreen 128x64 canvas backing the 3D OLED texture -->
+        <canvas id="oled-workbench-canvas" width="128" height="64" style="display:none;"></canvas>
 
         <!-- Pin / Wire Hover Tooltip -->
         <div id="hover-tooltip" class="hover-tooltip hidden"></div>
@@ -340,12 +274,15 @@
     </main>
   </div>
 
+  <script defer src="lib/three.min.js"></script>
+  <script defer src="lib/OrbitControls.js"></script>
   <script defer src="src/state.js"></script>
   <script defer src="src/components_catalog.js"></script>
   <script defer src="src/default_wiring.js"></script>
   <script defer src="src/circuit_solver.js"></script>
   <script defer src="src/pantilt_3d.js"></script>
   <script defer src="src/oled_renderer.js"></script>
+  <script defer src="src/scene_3d.js"></script>
   <script defer src="src/mcu_firmware.js"></script>
   <script defer src="src/sketch_code.js"></script>
   <script defer src="src/wiring_ui.js"></script>

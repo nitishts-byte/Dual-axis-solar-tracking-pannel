@@ -18,11 +18,12 @@
 
     flashlight: {
       enabled: true,
-      x: 230,
-      y: 175,
+      wx: -10.5,
+      wy: 10.5,
+      wz: 3.5,
       lux: 28000,
       autoSun: false,
-      sunAngle: 0.4,
+      sunAngle: 0.35,
     },
 
     // 4 Quadrant LDR sensors
